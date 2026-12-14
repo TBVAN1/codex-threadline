@@ -1,0 +1,17 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "threadline",
+  "version": "0.2.0",
+  "description": "Keep research threads searchable by creation date, topic and latest finding.",
+  "license": "MIT",
+  "extensions": {
+    "com.openai": {
+      "hooks": "./hooks/hooks.json",
+      "interface": {
+        "displayName": "Threadline",
+        "shortDescription": "动态更新研究会话标题，保留关键结论和接续关系。",
+        "category": "Productivity"
+      }
+    }
+  }
+}
