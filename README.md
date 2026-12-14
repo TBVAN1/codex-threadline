@@ -26,14 +26,14 @@
 
 ## 安装
 
-需要 Codex 桌面端，以及 Hook 环境中可用的 Python 3.11+ 和 Codex CLI。Python 只用标准库。默认模式使用当前对话模型和桌面端的 `set_thread_title` 工具，无需另配 API 密钥。
+需要 Codex 桌面端，以及 Hook 环境中可用的 Python 3.9+ 和 Codex CLI。Python 只用标准库。默认模式使用当前对话模型和桌面端的 `set_thread_title` 工具，无需另配 API 密钥。
 
 ```sh
 git clone https://github.com/TBVAN1/codex-threadline.git
 cd codex-threadline
 settings="${CODEX_HOME:-$HOME/.codex}/threadline"
 mkdir -p "$settings"
-cp -n plugins/threadline/config.toml "$settings/config.toml"
+cp -n plugins/threadline/config.ini "$settings/config.ini"
 codex plugin marketplace add "$PWD"
 codex plugin add threadline@codex-threadline
 ```
@@ -42,28 +42,27 @@ codex plugin add threadline@codex-threadline
 
 ## 用自己的规则决定何时改名
 
-编辑 `~/.codex/threadline/config.toml`，保存后下一轮生效。设置了 `CODEX_HOME` 时使用其下的 `threadline/config.toml`。下面是一套偏向论文写作的配置，完整默认值见 [config.toml](plugins/threadline/config.toml)。
+编辑 `~/.codex/threadline/config.ini`，保存后下一轮生效。设置了 `CODEX_HOME` 时使用其下的 `threadline/config.ini`。下面是一套偏向论文写作的配置，完整默认值见 [config.ini](plugins/threadline/config.ini)。
 
-```toml
-mode = "desktop"
-template = "{date} - {core} - {current}"
-date_format = "%m.%d"
+```ini
+[titles]
+mode = desktop
+template = {date} - {core} - {current}
+date_format = %m.%d
 lookback = 12
-skip_prefixes = ["请解释", "请问", "Explain "]
-update_when = """
-只追踪长期研究。首次和后续改名都必须满足以下任一条件：
-完成一章、得到经过复核的实验结论、正式投稿或收到审稿结果。
-不记录文献问答、单句润色、任务计划或等待状态。
-"""
-rules = """
-主题用论文的研究对象和方法名。进展写章节号或最重要的结论。
-保留术语原文和数值，避免泛泛的「已完成」。
-"""
+skip_prefixes = 请解释, 请问, Explain
+update_when =
+    只追踪长期研究。首次和后续改名都必须满足以下任一条件。
+    完成一章、得到经过复核的实验结论、正式投稿或收到审稿结果。
+    不记录文献问答、单句润色、任务计划或等待状态。
+rules =
+    主题用论文的研究对象和方法名。进展写章节号或最重要的结论。
+    保留术语原文和数值，避免泛泛的「已完成」。
 ```
 
-- `skip_prefixes` 是硬跳过规则。忽略开头空白和英文大小写。命中后即使后文还要求执行任务，也跳过本轮命名。用 `[]` 关闭。
+- `skip_prefixes` 是硬跳过规则。忽略开头空白和英文大小写。命中后即使后文还要求执行任务，也跳过本轮命名。用英文逗号分隔，留空关闭。
 - `update_when` 让模型判断是否值得更新。默认只记录长期工作的里程碑。模型可能误判，尤其是没有说明任务背景时。
-- `rules` 控制措辞。`template` 中的 `{date}`、`{core}` 和 `{current}` 各保留一次，用固定文字分隔。跨年可用 `date_format = "%Y.%m.%d"`。
+- `rules` 控制措辞。`template` 中的 `{date}`、`{core}` 和 `{current}` 各保留一次，用固定文字分隔。跨年可用 `date_format = %Y.%m.%d`。
 - `lookback` 限定首次命名参考的最近会话数，设为 0 关闭。只参考相同工作目录、项目归属匹配的旧标题，分叉来源可额外纳入。新会话首次落盘前尚无项目归属时只匹配未分组的旧标题。
 - 要固定标题，给标题加 `!` 前缀。已记录的标题被手动改成其他格式时，插件会停止建议改名。符合模板的手动标题可能被记入历史。首次接管前插件无法区分普通手改标题和自动标题。
 
@@ -81,7 +80,7 @@ python3 plugins/threadline/threadline.py "候选信号"
 
 **默认 desktop 模式**使用 [UserPromptSubmit Hook](https://learn.chatgpt.com/docs/hooks) 将命名规则、当前标题和首次命名的候选标题等信息加入当前模型上下文。是否调用改名工具由当前模型决定。没有该工具时跳过改名。异步 Stop Hook 读取标题，将符合模板的新标题记录到本地。标题相同不重复记录。
 
-**可选 api 模式**适合希望单独指定命名模型的用户。将 `mode` 改为 `"api"`，在 `[model]` 配置支持 JSON 对象输出的 Chat Completions 端点。默认示例使用本地 Ollama。需要鉴权时，`key_env` 指定桌面端可见的环境变量名。不要将密钥写进仓库。
+**可选 api 模式**适合希望单独指定命名模型的用户。将 `mode` 改为 `api`，在 `[model]` 配置支持 JSON 对象输出的 Chat Completions 端点。默认示例使用本地 Ollama。需要鉴权时，`key_env` 指定桌面端可见的环境变量名。不要将密钥写进仓库。
 
 此模式在异步 Stop Hook 中判断。除命中跳过规则等情况外，每轮向指定端点发送命名规则、用户文本末尾最多 1,600 字符、最后回复末尾最多 2,400 字符和上次主题与进展。首次还包括首条请求预览的前 500 字符和候选标题等信息。使用远程服务会外发这些数据且可能产生费用。只有明确返回 `update: true` 且标题改变时，插件才通过 [Codex App Server](https://learn.chatgpt.com/docs/app-server) 写入新标题。
 

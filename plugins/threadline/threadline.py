@@ -1,12 +1,12 @@
 """Threadline: name a Codex thread after a turn, or search its past titles."""
 
+import configparser
 import json
 import os
 import re
 import string
 import subprocess
 import sys
-import tomllib
 import urllib.request
 from contextlib import contextmanager
 from datetime import datetime
@@ -14,8 +14,17 @@ from pathlib import Path
 from uuid import UUID
 
 HOME = Path(os.environ.get("CODEX_HOME", Path.home() / ".codex")) / "threadline"
-CONFIG = HOME / "config.toml"
+CONFIG = HOME / "config.ini"
 HISTORY = HOME / "history"
+
+
+def settings():
+    parser = configparser.ConfigParser(interpolation=None)
+    parser.read_string(CONFIG.read_text(encoding="utf-8"))
+    titles = parser["titles"]
+    prefixes = [p.strip() for p in titles["skip_prefixes"].split(",") if p.strip()]
+    return dict(titles, lookback=titles.getint("lookback"), skip_prefixes=prefixes,
+                model=parser["model"] if titles["mode"] == "api" else None)
 
 
 @contextmanager
@@ -36,7 +45,7 @@ def app_server():
                     return message["result"]
             raise RuntimeError(f"Codex closed during {method}")
 
-        call("initialize", clientInfo={"name": "threadline", "version": "0.2.0"})
+        call("initialize", clientInfo={"name": "threadline", "version": "0.2.1"})
         print('{"method":"initialized","params":{}}', file=proc.stdin, flush=True)
         try:
             yield call
@@ -261,4 +270,4 @@ if __name__ == "__main__":
     if sys.argv[1:]:
         search(" ".join(sys.argv[1:]))
     else:
-        print(json.dumps(hook(json.load(sys.stdin), tomllib.loads(CONFIG.read_text()))))
+        print(json.dumps(hook(json.load(sys.stdin), settings())))
